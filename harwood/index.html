@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>harwood — Amanda da Costa Cabral</title>
+<meta name="description" content="harwood: o IRAF reconstruído em Python — as mesmas tarefas e os mesmos números, numa aplicação que explica cada passo.">
+<link rel="icon" href="./simbolo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600&family=Urbanist:wght@400;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS (os do site, de projects/index.html) ───────────── */
+:root {
+  --bg:#05080f; --border:rgba(100,155,220,0.15); --border2:rgba(100,155,220,0.35);
+  --text:#dce8f5; --muted:#7a9bbf; --dim:#2e4a6a; --accent:#6aabf0;
+  --orange:#e8934a; --orange2:#f0b070; --white-star:#dff0ff; --nav-h:60px;
+  --astro-1:#a78bfa; --astro-2:#c4b5fd; --code-2:#8fb6e8; --data-2:#f0b070;
+  --card:rgba(6,12,26,0.65);
+  /* as cores do próprio harwood (tema escuro da janela) */
+  --hw-ground:#141a21; --hw-panel:#1b222b; --hw-line:#2a3541; --hw-ink:#d7dee5;
+  --hw-sky:#4fb59b; --hw-amber:#e0a33e;
+}
+[data-theme="light"] {
+  --bg:#fdf6ee; --border:rgba(180,110,40,0.15); --border2:rgba(180,110,40,0.38);
+  --text:#1e1208; --muted:#7a5230; --dim:#c49a60; --accent:#c2541a;
+  --orange:#e07020; --orange2:#d4956a; --white-star:#0f0804;
+  --astro-2:#541453; --code-2:#274c7d; --data-2:#9a3412;
+  --card:rgba(255,242,222,0.72);
+  --hw-sky:#0f7660; --hw-amber:#9a5b00;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; background-color:#05080f; }
+body { background-color:transparent; color:var(--text); font-family:'Exo 2',sans-serif; font-weight:400; overflow-x:hidden; min-height:100vh; }
+#nebula-bg { position:fixed; inset:0; z-index:0; pointer-events:none; background-image:url('../hp tau.jpg'); background-size:cover; background-position:center 30%; background-color:#05080f; }
+#nebula-bg::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(5,8,20,0.62) 0%, rgba(5,8,20,0.84) 100%); }
+[data-theme="light"] #nebula-bg { background-image:url('../ngc 4449.jpg'); background-position:center; background-color:#fdf6ee; }
+[data-theme="light"] #nebula-bg::after { background:linear-gradient(to bottom, rgba(253,246,238,0.74) 0%, rgba(253,246,238,0.88) 100%); }
+#stars-layer { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+.star { position:absolute; border-radius:50%; background:#fff; animation:twinkle var(--dur,3s) var(--delay,0s) infinite ease-in-out; }
+@keyframes twinkle { 0%,100%{opacity:var(--min-op,.15);transform:scale(1)} 50%{opacity:var(--max-op,.9);transform:scale(1.4)} }
+[data-theme="light"] #stars-layer { opacity:.15; }
+@media (prefers-reduced-motion: reduce) { .star { animation:none; } html { scroll-behavior:auto; } }
+
+#cursor-ring { position:fixed; z-index:99999; pointer-events:none; width:22px; height:22px; border:1.5px solid var(--accent); border-radius:50%; transform:translate(-50%,-50%); transition:width .15s,height .15s,border-color .2s,opacity .2s; opacity:0; }
+#cursor-ring::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:4px; height:4px; background:var(--cursor-dot,var(--accent)); border-radius:50%; }
+#cursor-ring.visible { opacity:1; }
+#cursor-ring.clicking { width:14px; height:14px; border-color:var(--orange); }
+@media (hover:hover) and (pointer:fine) { * { cursor:none !important; } }
+@media (hover:none),(pointer:coarse),(max-width:700px) { #cursor-ring { display:none !important; } }
+
+nav { position:sticky; top:0; z-index:100; height:var(--nav-h); display:flex; align-items:center; justify-content:space-between; padding:0 2.5rem; background:rgba(5,8,15,0.6); backdrop-filter:blur(20px); border-bottom:0.5px solid rgba(106,171,240,0.18); }
+[data-theme="light"] nav { background:rgba(253,242,228,0.80); border-bottom-color:rgba(180,110,40,0.18); }
+.nav-logo { font-family:'Urbanist',sans-serif; font-weight:800; font-size:1rem; color:var(--text); text-transform:lowercase; text-decoration:none; }
+.nav-logo span { color:var(--accent); }
+.nav-right { display:flex; align-items:center; gap:.5rem; }
+.nav-back { font-size:.8rem; color:var(--muted); text-decoration:none; padding:.3rem .6rem; border:0.5px solid transparent; border-radius:6px; transition:color .2s,border-color .2s; }
+.nav-back:hover { color:var(--white-star); border-color:var(--border); }
+.nav-lang { font-size:.72rem; color:var(--muted); background:none; border:0.5px solid var(--border2); padding:.28rem .7rem; border-radius:20px; cursor:pointer; font-family:'Exo 2',sans-serif; letter-spacing:.05em; }
+.nav-theme { display:flex; align-items:center; justify-content:center; width:32px; height:32px; background:none; border:0.5px solid var(--border2); border-radius:8px; cursor:pointer; color:var(--muted); font-size:.9rem; }
+
+.wrap { position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:3rem 2.5rem 5rem; }
+.sec-tag { font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:.5rem; display:flex; align-items:center; gap:.6rem; }
+.sec-tag::before { content:'//'; opacity:.45; }
+.sec-title { font-family:'Urbanist',sans-serif; font-weight:700; font-size:clamp(1.5rem,3vw,2rem); color:var(--white-star); letter-spacing:-.02em; text-transform:lowercase; margin-bottom:1.2rem; }
+section { margin-top:4.2rem; }
+p.lead { font-size:1.02rem; line-height:1.75; color:var(--text); font-weight:300; max-width:760px; }
+p.lead strong { font-weight:600; color:var(--white-star); }
+
+/* HERO */
+.hero { display:grid; grid-template-columns:auto 1fr; gap:2.2rem; align-items:center; }
+.hero-icon { width:132px; height:132px; border-radius:28px; background:linear-gradient(135deg,var(--hw-ground),var(--hw-panel)); border:0.5px solid var(--hw-line); display:flex; align-items:center; justify-content:center; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+.hero-icon img { height:86px; }
+.hero h1 { font-family:'Urbanist',sans-serif; font-weight:800; font-size:clamp(2.4rem,6vw,3.6rem); color:var(--white-star); letter-spacing:-.03em; line-height:1; }
+.hero .tagline { font-size:1.08rem; color:var(--muted); margin-top:.7rem; line-height:1.6; max-width:640px; font-weight:300; }
+.hero .badges { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.1rem; }
+.badge { font-size:.7rem; letter-spacing:.06em; padding:.25rem .7rem; border-radius:20px; border:0.5px solid var(--border2); color:var(--muted); }
+.badge.live { color:var(--orange2); border-color:rgba(240,176,112,.45); background:rgba(240,176,112,.08); }
+[data-theme="light"] .badge.live { color:var(--accent); border-color:rgba(194,84,26,.45); background:rgba(194,84,26,.06); }
+.btns { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1.4rem; }
+.btn-p, .btn-o { font-family:'Urbanist',sans-serif; font-weight:700; font-size:.85rem; padding:.6rem 1.2rem; border-radius:8px; text-decoration:none; transition:transform .15s,border-color .2s,background .2s; }
+.btn-p { background:var(--accent); color:#05080f; }
+[data-theme="light"] .btn-p { color:#fff; }
+.btn-o { border:0.5px solid var(--border2); color:var(--text); }
+.btn-p:hover, .btn-o:hover { transform:translateY(-2px); }
+
+/* NÚMEROS */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+.stat { background:var(--card); backdrop-filter:blur(18px); border:0.5px solid var(--border); border-radius:12px; padding:1.1rem 1.2rem; }
+.stat .n { font-family:'Urbanist',sans-serif; font-weight:800; font-size:2.1rem; color:var(--hw-amber); line-height:1; }
+.stat:nth-child(even) .n { color:var(--hw-sky); }
+.stat .l { font-size:.8rem; color:var(--muted); margin-top:.5rem; line-height:1.5; }
+
+/* CAPTURAS */
+.shots { display:grid; grid-template-columns:1.6fr 1fr; gap:1rem; align-items:start; }
+.nt { text-transform:none; }
+.shot { background:var(--card); border:0.5px solid var(--border); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.shot img { width:100%; display:block; background:var(--hw-ground); }
+.shot.tall img { height:100%; object-fit:cover; object-position:top; }
+.shot figcaption { font-size:.78rem; color:var(--muted); padding:.7rem .9rem; line-height:1.55; border-top:0.5px solid var(--border); }
+.shots-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem; }
+
+/* CARTÕES */
+.cards { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
+.card { background:var(--card); backdrop-filter:blur(18px); border:0.5px solid var(--border); border-radius:12px; padding:1.2rem 1.3rem; }
+.card .k { font-family:'IBM Plex Mono',monospace; font-size:.7rem; color:var(--hw-sky); letter-spacing:.04em; margin-bottom:.45rem; }
+.card h3 { font-family:'Urbanist',sans-serif; font-weight:700; font-size:1.05rem; color:var(--white-star); margin-bottom:.45rem; }
+.card p { font-size:.86rem; color:var(--muted); line-height:1.65; }
+.card code, p.lead code, li code { font-family:'IBM Plex Mono',monospace; font-size:.85em; color:var(--hw-amber); }
+
+/* TERMINAL */
+pre.term { background:var(--hw-ground); border:0.5px solid var(--hw-line); border-radius:10px; padding:1rem 1.2rem; overflow-x:auto; font-family:'IBM Plex Mono',monospace; font-size:.8rem; line-height:1.6; color:var(--hw-ink); }
+pre.term .p { color:#e0a33e; } pre.term .c { color:#8b9aa8; } pre.term .g { color:#4fb59b; }
+
+/* LISTA DE VALIDAÇÃO */
+ul.checks { list-style:none; display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem 1.6rem; }
+ul.checks li { font-size:.88rem; color:var(--text); line-height:1.6; padding-left:1.4rem; position:relative; font-weight:300; }
+ul.checks li::before { content:'✓'; position:absolute; left:0; color:var(--hw-sky); font-weight:600; }
+ul.checks li span { color:var(--muted); }
+
+/* TAGS */
+.tags { display:flex; flex-wrap:wrap; gap:.45rem; }
+.tag { font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; padding:.22rem .6rem; border-radius:3px; border:0.5px solid; }
+.tag-astro { background:rgba(167,139,250,.12); color:var(--astro-2); border-color:rgba(167,139,250,.4); }
+.tag-code  { background:rgba(106,158,214,.15); color:var(--code-2); border-color:rgba(106,158,214,.4); }
+.tag-data  { background:rgba(232,147,74,.15); color:var(--data-2); border-color:rgba(232,147,74,.45); }
+
+footer { text-align:center; padding:2.5rem 2rem; font-size:.75rem; color:var(--muted); letter-spacing:.05em; line-height:1.9; position:relative; z-index:2; }
+footer span { color:var(--orange); }
+
+.reveal { opacity:1; transform:none; transition:opacity .55s ease,transform .55s ease; }
+.js-ready .reveal { opacity:0; transform:translateY(22px); }
+.js-ready .reveal.v { opacity:1; transform:none; }
+
+@media(max-width:800px) {
+  .wrap { padding:2rem 1.1rem 4rem; }
+  nav { padding:0 1.1rem; }
+  .hero { grid-template-columns:1fr; gap:1.2rem; }
+  .hero-icon { width:96px; height:96px; border-radius:22px; }
+  .hero-icon img { height:62px; }
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .shots, .shots-row, .cards, ul.checks { grid-template-columns:1fr; }
+  .shot.tall img { height:auto; max-height:520px; object-fit:contain; }
+}
+</style>
+</head>
+<body>
+
+<div id="nebula-bg"></div>
+<div id="stars-layer"></div>
+<div id="cursor-ring"></div>
+
+<nav>
+  <a href="../" class="nav-logo">amanda<span>.</span></a>
+  <div class="nav-right">
+    <a href="../projects/" class="nav-back" data-pt="← projetos" data-en="← projects">← projetos</a>
+    <button class="nav-lang" id="nav-lang-btn" onclick="toggleLang()">PT</button>
+    <button class="nav-theme" id="theme-toggle" onclick="toggleTheme()" aria-label="tema">☀</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero reveal">
+    <div class="hero-icon"><img src="./simbolo.png" alt="símbolo do harwood"></div>
+    <div>
+      <p class="sec-tag" data-pt="projeto" data-en="project">projeto</p>
+      <h1>harwood</h1>
+      <p class="tagline"
+         data-pt="O IRAF reconstruído em Python: as mesmas tarefas, os mesmos parâmetros e os mesmos números do software clássico de redução de dados astronômicos, numa aplicação que mostra e explica cada passo."
+         data-en="IRAF rebuilt in Python: the same tasks, parameters and numbers as the classic astronomical data reduction software, in an application that shows and explains every step.">
+        O IRAF reconstruído em Python: as mesmas tarefas, os mesmos parâmetros e os mesmos números do software clássico de redução de dados astronômicos, numa aplicação que mostra e explica cada passo.
+      </p>
+      <div class="badges">
+        <span class="badge live" data-pt="em desenvolvimento ativo" data-en="in active development">em desenvolvimento ativo</span>
+        <span class="badge">Python 3.12+</span>
+        <span class="badge">Linux · Windows</span>
+        <span class="badge" data-pt="português · inglês · espanhol" data-en="Portuguese · English · Spanish">português · inglês · espanhol</span>
+      </div>
+      <div class="btns">
+        <a href="https://github.com/cosmic-axolotl/harwood" target="_blank" rel="noopener" class="btn-p" data-pt="código no GitHub ↗" data-en="code on GitHub ↗">código no GitHub ↗</a>
+        <a href="#janela" class="btn-o" data-pt="ver a aplicação" data-en="see the application">ver a aplicação</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- O QUE É -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="o que é" data-en="what it is">o que é</p>
+    <h2 class="sec-title" data-pt="o ambiente que faltava" data-en="the missing environment">o ambiente que faltava</h2>
+    <p class="lead"
+       data-pt="O <strong>IRAF</strong> tem mais de 40 anos e ainda é a referência em redução de dados astronômicos: o único ambiente em que uma redução é um sistema, e não um amontoado de scripts. Mas é difícil de instalar, de aprender e de auditar. O <strong>harwood</strong> mantém o que o torna referência (nomes de tarefas, parâmetros, teclas e, sobretudo, os resultados) e reconstrói por cima uma aplicação moderna: uma janela só, explicações em cada passo, incertezas em cada pixel e métodos atuais que o IRAF nunca teve. O nome homenageia Margaret Harwood (1885–1979), primeira mulher a dirigir um observatório independente."
+       data-en="<strong>IRAF</strong> is over 40 years old and still the reference for astronomical data reduction: the only environment where a reduction is a system rather than a pile of scripts. But it is hard to install, to learn and to audit. <strong>harwood</strong> keeps what makes it a reference (task names, parameters, keys and, above all, the results) and builds a modern application on top: a single window, an explanation at every step, uncertainties in every pixel and current methods IRAF never had. The name honours Margaret Harwood (1885–1979), the first woman to direct an independent observatory.">
+      O <strong>IRAF</strong> tem mais de 40 anos e ainda é a referência em redução de dados astronômicos: o único ambiente em que uma redução é um sistema, e não um amontoado de scripts. Mas é difícil de instalar, de aprender e de auditar. O <strong>harwood</strong> mantém o que o torna referência (nomes de tarefas, parâmetros, teclas e, sobretudo, os resultados) e reconstrói por cima uma aplicação moderna: uma janela só, explicações em cada passo, incertezas em cada pixel e métodos atuais que o IRAF nunca teve. O nome homenageia Margaret Harwood (1885–1979), primeira mulher a dirigir um observatório independente.
+    </p>
+  </section>
+
+  <!-- NÚMEROS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="hoje" data-en="today">hoje</p>
+    <h2 class="sec-title" data-pt="onde o projeto está" data-en="where the project stands">onde o projeto está</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">147</div><div class="l" data-pt="tarefas, em 23 pacotes, com os nomes do IRAF" data-en="tasks, in 23 packages, under IRAF's names">tarefas, em 23 pacotes, com os nomes do IRAF</div></div>
+      <div class="stat"><div class="n">614</div><div class="l" data-pt="nomes de tarefas do IRAF mapeados, cada um com o seu destino" data-en="IRAF task names mapped, each with its fate">nomes de tarefas do IRAF mapeados, cada um com o seu destino</div></div>
+      <div class="stat"><div class="n">6 986</div><div class="l" data-pt="testes automáticos, em Linux e Windows" data-en="automated tests, on Linux and Windows">testes automáticos, em Linux e Windows</div></div>
+      <div class="stat"><div class="n">15</div><div class="l" data-pt="métodos modernos que o IRAF não tem" data-en="modern methods IRAF does not have">métodos modernos que o IRAF não tem</div></div>
+    </div>
+  </section>
+
+  <!-- A JANELA -->
+  <section id="janela" class="reveal">
+    <p class="sec-tag" data-pt="a aplicação" data-en="the application">a aplicação</p>
+    <h2 class="sec-title" data-pt="o <span class='nt'>IRAF</span> numa janela só" data-en="<span class='nt'>IRAF</span> in a single window">o <span class="nt">IRAF</span> numa janela só</h2>
+    <div class="shots">
+      <figure class="shot">
+        <img src="./janela.webp" alt="A janela do harwood" loading="lazy">
+        <figcaption data-pt="A janela: os pacotes do IRAF à esquerda, com caminho de volta; a imagem e os gráficos em abas; o imexamine à direita; a linha de comando embaixo."
+                    data-en="The window: IRAF's packages on the left, with a way back; the image and graphs in tabs; imexamine on the right; the command line below.">
+          A janela: os pacotes do IRAF à esquerda, com caminho de volta; a imagem e os gráficos em abas; o imexamine à direita; a linha de comando embaixo.
+        </figcaption>
+      </figure>
+      <figure class="shot tall">
+        <img src="./m92.webp" alt="O aglomerado M92 com as estrelas detectadas" loading="lazy">
+        <figcaption data-pt="O aglomerado M92, com as 55 estrelas que o daofind achou."
+                    data-en="The M92 cluster, with the 55 stars daofind found.">O aglomerado M92, com as 55 estrelas que o daofind achou.</figcaption>
+      </figure>
+    </div>
+    <div class="shots-row">
+      <figure class="shot">
+        <img src="./splot.webp" alt="Deblend de Hα e [N II] no splot" loading="lazy">
+        <figcaption data-pt="O splot, com as teclas do IRAF: o deblend de Hα e [N II] no núcleo da galáxia NGC 660, a 0,1 Å do resultado do IRAF."
+                    data-en="splot, with IRAF's keys: the deblend of Hα and [N II] in the nucleus of the galaxy NGC 660, within 0.1 Å of IRAF's result.">
+          O splot, com as teclas do IRAF: o deblend de Hα e [N II] no núcleo da galáxia NGC 660, a 0,1 Å do resultado do IRAF.
+        </figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="./icfit.webp" alt="O ajuste do céu ao longo da fenda" loading="lazy">
+        <figcaption data-pt="O icfit, o mesmo ajuste em várias tarefas: aqui, o céu ao longo da fenda. O fundo que sai é o do IRAF, pixel por pixel."
+                    data-en="icfit, the same fit in many tasks: here, the sky along the slit. The background it subtracts is IRAF's, pixel for pixel.">
+          O icfit, o mesmo ajuste em várias tarefas: aqui, o céu ao longo da fenda. O fundo que sai é o do IRAF, pixel por pixel.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- DIFERENCIAIS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="o que o torna diferente" data-en="what sets it apart">o que o torna diferente</p>
+    <h2 class="sec-title" data-pt="mais que um <span class='nt'>IRAF</span> bonito" data-en="more than a prettier <span class='nt'>IRAF</span>">mais que um <span class="nt">IRAF</span> bonito</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="k" data-pt="fidelidade" data-en="fidelity">fidelidade</div>
+        <h3 data-pt="Os mesmos números do IRAF" data-en="IRAF's own numbers">Os mesmos números do IRAF</h3>
+        <p data-pt="O IRAF 2.18 roda como gabarito: a saída dele fica congelada nos testes e cada tarefa é comparada número a número. Quando o manual e o código divergem, vale o código, portado linha a linha."
+           data-en="IRAF 2.18 runs as the answer key: its output is frozen in the tests and every task is compared number for number. Where the manual and the code disagree, the code wins, ported line by line.">
+          O IRAF 2.18 roda como gabarito: a saída dele fica congelada nos testes e cada tarefa é comparada número a número. Quando o manual e o código divergem, vale o código, portado linha a linha.
+        </p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="transparência" data-en="transparency">transparência</div>
+        <h3 data-pt="Nada de caixa-preta" data-en="No black box">Nada de caixa-preta</h3>
+        <p data-pt="<code>--plan</code> mostra o que vai ser feito, lido dos cabeçalhos reais; <code>--explain</code> abre cada passo com o porquê físico e o que mediu; o log guarda cada parâmetro e o comando que repete a execução."
+           data-en="<code>--plan</code> shows what will be done, read from the real headers; <code>--explain</code> opens each step with the physical reason and what it measured; the log keeps every parameter and the command that repeats the run.">
+          <code>--plan</code> mostra o que vai ser feito, lido dos cabeçalhos reais; <code>--explain</code> abre cada passo com o porquê físico e o que mediu; o log guarda cada parâmetro e o comando que repete a execução.
+        </p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="incertezas" data-en="uncertainties">incertezas</div>
+        <h3 data-pt="Cada pixel com o seu erro" data-en="Every pixel with its error">Cada pixel com o seu erro</h3>
+        <p data-pt="Cada imagem leva o dado, a variância e a qualidade de cada pixel, que atravessam todos os passos até a magnitude ou o espectro final, sem quebrar os arquivos de quem continua no IRAF."
+           data-en="Every image carries the data, its variance and the quality of each pixel, through every step to the final magnitude or spectrum, without breaking the files of those who stay on IRAF.">
+          Cada imagem leva o dado, a variância e a qualidade de cada pixel, que atravessam todos os passos até a magnitude ou o espectro final, sem quebrar os arquivos de quem continua no IRAF.
+        </p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="além do IRAF" data-en="beyond IRAF">além do IRAF</div>
+        <h3 data-pt="Métodos de hoje" data-en="Today's methods">Métodos de hoje</h3>
+        <p data-pt="Fotometria de PSF empírica, subtração de imagens ZOGY, co-adição ótima, L.A.Cosmic para raios cósmicos, céu de Kelson em fenda longa, redshift com todas as linhas de uma vez e astrometria contra o Gaia."
+           data-en="Empirical-PSF photometry, ZOGY image subtraction, optimal co-addition, L.A.Cosmic for cosmic rays, Kelson sky subtraction in long slit, redshift from all lines at once and astrometry against Gaia.">
+          Fotometria de PSF empírica, subtração de imagens ZOGY, co-adição ótima, L.A.Cosmic para raios cósmicos, céu de Kelson em fenda longa, redshift com todas as linhas de uma vez e astrometria contra o Gaia.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXEMPLO -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="na prática" data-en="in practice">na prática</p>
+    <h2 class="sec-title" data-pt="o que se digita" data-en="what you type">o que se digita</h2>
+    <pre class="term"><span class="c"># cl> ccdproc ngc660_1800 overscan+ trim+ biassec=[2:9,21:570] trimsec=[63:320,21:570]</span>
+<span class="p">$</span> harwood ccdproc ngc660_1800.fits --overscan --trim \
+      --biassec '[2:9,21:570]' --trimsec '[63:320,21:570]' --plan
+ccdproc faria isto e nada mais:
+
+  1. · read: 1 image(s): 1 object
+  2. · overscan: legendre order 1, 1 rejection passes over [2:9,21:570]
+  3. · trim: [63:320,21:570]
+  4. · write: ngc660_1800_bt.fits</pre>
+    <p class="lead" style="margin-top:1rem;font-size:.92rem"
+       data-pt="A mesma tarefa e os mesmos parâmetros do IRAF, numa linha de comando moderna, ou por cliques na janela, que sempre mostram o comando equivalente."
+       data-en="The same task and parameters as IRAF, in a modern command line, or by clicks in the window, which always show the equivalent command.">
+      A mesma tarefa e os mesmos parâmetros do IRAF, numa linha de comando moderna, ou por cliques na janela, que sempre mostram o comando equivalente.
+    </p>
+  </section>
+
+  <!-- VALIDAÇÃO -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="validação" data-en="validation">validação</p>
+    <h2 class="sec-title" data-pt="conferido contra o <span class='nt'>IRAF</span>" data-en="checked against <span class='nt'>IRAF</span>">conferido contra o <span class="nt">IRAF</span></h2>
+    <ul class="checks">
+      <li data-pt="imshift <span>bit a bit</span>" data-en="imshift <span>bit for bit</span>">imshift <span>bit a bit</span></li>
+      <li data-pt="imcombine <span>todas as rejeições, iguais ao IRAF</span>" data-en="imcombine <span>every rejection, as IRAF's</span>">imcombine <span>todas as rejeições, iguais ao IRAF</span></li>
+      <li data-pt="photcal <span>arquivos idênticos byte a byte</span>" data-en="photcal <span>files identical byte for byte</span>">photcal <span>arquivos idênticos byte a byte</span></li>
+      <li data-pt="contour e surface <span>as curvas do NCAR, contra o metacódigo</span>" data-en="contour and surface <span>NCAR's curves, against the metacode</span>">contour e surface <span>as curvas do NCAR, contra o metacódigo</span></li>
+      <li data-pt="emsao e xcsao (RVSAO) <span>o log linha por linha, em dezenas de casos</span>" data-en="emsao and xcsao (RVSAO) <span>the log line for line, in dozens of cases</span>">emsao e xcsao (RVSAO) <span>o log linha por linha, em dezenas de casos</span></li>
+      <li data-pt="os exercícios da disciplina de IRAF <span>inteiros, conferidos contra os resultados da aula</span>" data-en="the IRAF course exercises <span>complete, checked against the class's results</span>">os exercícios da disciplina de IRAF <span>inteiros, conferidos contra os resultados da aula</span></li>
+    </ul>
+  </section>
+
+  <!-- TECNOLOGIAS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="tecnologias" data-en="technologies">tecnologias</p>
+    <h2 class="sec-title" data-pt="por baixo" data-en="under the hood">por baixo</h2>
+    <div class="tags">
+      <span class="tag tag-code">Python</span>
+      <span class="tag tag-data">NumPy</span>
+      <span class="tag tag-data">Astropy</span>
+      <span class="tag tag-code">Pydantic</span>
+      <span class="tag tag-code">PySide6 / Qt</span>
+      <span class="tag tag-code">pyqtgraph</span>
+      <span class="tag tag-code">Numba</span>
+      <span class="tag tag-code">Rust</span>
+      <span class="tag tag-astro">IRAF 2.18</span>
+      <span class="tag tag-astro">RVSAO</span>
+      <span class="tag tag-astro">FITS</span>
+    </div>
+  </section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <p data-pt="⭐ feito por <span>Amanda da Costa Cabral</span> ⭐" data-en="⭐ made by <span>Amanda da Costa Cabral</span> ⭐">⭐ feito por <span>Amanda da Costa Cabral</span> ⭐</p>
+</footer>
+
+<script>
+document.documentElement.classList.add('js-ready');
+var currentLang = 'pt';
+
+/* TEMA, como no resto do site */
+var _cursor = document.getElementById('cursor-ring');
+function _setCursorColor(c){ _cursor.style.borderColor=c; _cursor.style.setProperty('--cursor-dot',c); }
+function _resetCursorColor(){ _cursor.style.borderColor=''; _cursor.style.removeProperty('--cursor-dot'); }
+function _setThemeIcon(th){ var el=document.getElementById('theme-toggle'); if(el) el.textContent = th==='light'?'☾':'☀'; }
+function toggleTheme(){
+  var isLight=document.documentElement.getAttribute('data-theme')==='light';
+  try {
+    if(isLight){ document.documentElement.removeAttribute('data-theme'); localStorage.setItem('theme','dark'); _setThemeIcon('dark'); _resetCursorColor(); }
+    else{ document.documentElement.setAttribute('data-theme','light'); localStorage.setItem('theme','light'); _setThemeIcon('light'); _setCursorColor('#7a5230'); }
+  } catch(e) {}
+}
+(function(){
+  try {
+    if(localStorage.getItem('theme')==='light'){
+      document.documentElement.setAttribute('data-theme','light'); _setThemeIcon('light'); _setCursorColor('#7a5230');
+    }
+  } catch(e) {}
+})();
+
+/* IDIOMA */
+function toggleLang(){
+  currentLang = currentLang==='pt'?'en':'pt';
+  document.getElementById('nav-lang-btn').textContent = currentLang==='pt'?'PT':'EN';
+  document.documentElement.lang = currentLang==='pt'?'pt-BR':'en';
+  document.querySelectorAll('[data-pt]').forEach(function(el){
+    var v=el.getAttribute('data-'+currentLang); if(v!==null) el.innerHTML=v;
+  });
+}
+
+/* CURSOR */
+var _cursorVisible=false;
+document.addEventListener('mousemove',function(e){
+  _cursor.style.left=e.clientX+'px'; _cursor.style.top=e.clientY+'px';
+  if(!_cursorVisible){_cursor.classList.add('visible');_cursorVisible=true;}
+},{passive:true});
+document.addEventListener('mouseleave',function(){_cursor.classList.remove('visible');_cursorVisible=false;});
+document.addEventListener('mousedown',function(){_cursor.classList.add('clicking');});
+document.addEventListener('mouseup',function(){_cursor.classList.remove('clicking');});
+
+/* ESTRELAS */
+(function(){
+  var layer=document.getElementById('stars-layer');
+  for(var i=0;i<90;i++){
+    var s=document.createElement('div'); s.className='star';
+    var size=Math.random()*2+0.5;
+    s.style.cssText='left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;width:'+size+'px;height:'+size+'px;--dur:'+(2+Math.random()*4)+'s;--delay:'+(Math.random()*6)+'s;--min-op:'+(0.1+Math.random()*0.2).toFixed(2)+';--max-op:'+(0.5+Math.random()*0.5).toFixed(2)+';';
+    layer.appendChild(s);
+  }
+})();
+
+/* REVEAL */
+var revObs=new IntersectionObserver(function(es){
+  for(var i=0;i<es.length;i++){ if(es[i].isIntersecting) es[i].target.classList.add('v'); }
+},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(function(el){ revObs.observe(el); });
+</script>
+</body>
+</html>

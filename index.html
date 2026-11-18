@@ -264,6 +264,8 @@ nav { position:fixed; top:0; left:0; right:0; z-index:100; height:var(--nav-h); 
 [data-theme="light"] .t-python { background:linear-gradient(135deg,#fde8cc,#fff3e4); }
 [data-theme="light"] .t-data   { background:linear-gradient(135deg,#f5e0c8,#fcebd8); }
 [data-theme="light"] .t-prog   { background:linear-gradient(135deg,#ede4f8,#f5eeff); }
+.t-harwood, [data-theme="light"] .t-harwood { background:linear-gradient(135deg,#141a21,#1b222b); --tg:rgba(79,181,155,.28); }
+.pcard-thumb img { height:64px; width:auto; position:relative; z-index:1; }
 
 .pcard-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.45rem; }
 .pcard-tags { display:flex; gap:.4rem; flex-wrap:wrap; }
@@ -560,6 +562,28 @@ footer span { color:var(--orange); }
 
     <div class="projects-track-wrap">
       <div class="projects-track" id="proj-track">
+
+        <!-- card: harwood -->
+        <a href="./harwood/" class="pcard reveal d1">
+          <div class="pcard-thumb t-harwood"><img src="./harwood/simbolo.png" alt="harwood"></div>
+          <div class="pcard-body">
+            <div class="pcard-tags">
+              <span class="tag tag-astro">ASTRO</span>
+              <span class="tag tag-code">PYTHON</span>
+              <span class="tag tag-data">DADOS</span>
+            </div>
+            <p class="pcard-name">harwood</p>
+            <p class="pcard-desc"
+               data-pt="O IRAF reconstruído em Python: as mesmas tarefas e os mesmos números, numa aplicação que explica cada passo."
+               data-en="IRAF rebuilt in Python: the same tasks and the same numbers, in an application that explains every step.">
+              O IRAF reconstruído em Python: as mesmas tarefas e os mesmos números, numa aplicação que explica cada passo.
+            </p>
+          </div>
+          <div class="pcard-footer">
+            <span class="pcard-ph" data-pt="em desenvolvimento ativo" data-en="in active development">em desenvolvimento ativo</span>
+            <span class="pcard-link" data-pt="ver projeto →" data-en="see project →">ver projeto →</span>
+          </div>
+        </a>
 
         <!-- card 1 -->
         <a href="https://cosmic-axolotl.github.io/simulacoes-astrofisicas/" target="_blank" class="pcard reveal d1">

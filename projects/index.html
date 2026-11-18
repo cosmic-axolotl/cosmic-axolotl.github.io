@@ -195,6 +195,8 @@ nav { position:sticky; top:0; z-index:100; height:var(--nav-h); display:flex; al
 [data-theme="light"] .t-python { background:linear-gradient(135deg,#fde8cc,#fff3e4); }
 [data-theme="light"] .t-data   { background:linear-gradient(135deg,#f5e0c8,#fcebd8); }
 [data-theme="light"] .t-prog   { background:linear-gradient(135deg,#ede4f8,#f5eeff); }
+.t-harwood, [data-theme="light"] .t-harwood { background:linear-gradient(135deg,#141a21,#1b222b); --tg:rgba(79,181,155,.28); }
+.proj-thumb img { height:60px; width:auto; position:relative; z-index:1; }
 
 .proj-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.45rem; }
 .proj-tags { display:flex; gap:.4rem; flex-wrap:wrap; }
@@ -359,6 +361,18 @@ document.documentElement.classList.add('js-ready');
 /* ── DADOS ──────────────────────────────────────────────────── */
 var PROJECTS = [
   {
+    img:'../harwood/simbolo.png', thumb:'t-harwood',
+    name:'harwood',
+    nameEn:'harwood',
+    desc:'O IRAF reconstruído em Python: as mesmas tarefas, os mesmos parâmetros e os mesmos números do software clássico de redução de dados astronômicos, conferidos contra ele, numa aplicação que mostra e explica cada passo. Imagem, fotometria, espectroscopia e redshift.',
+    descEn:'IRAF rebuilt in Python: the same tasks, parameters and numbers as the classic astronomical data reduction software, checked against it, in an application that shows and explains every step. Imaging, photometry, spectroscopy and redshift.',
+    cat:'astro', catLabelPt:'astronomia & ciência', catLabelEn:'astronomy & science',
+    tags:['ASTRO','PYTHON','DADOS','NUMPY'],
+    status:'wip', statusLabelPt:'em desenvolvimento', statusLabelEn:'in development',
+    ph:'em desenvolvimento ativo', phEn:'in active development',
+    href:'../harwood/', linkLabel:'ver projeto →', linkLabelEn:'see project →', self:true
+  },
+  {
     emoji:'🌠', thumb:'t-astro',
     name:'site gerador de cronograma da disciplina',
     nameEn:'course schedule generator website',
@@ -497,7 +511,7 @@ function renderGrid() {
     var sStyle = statusClass(p.status);
     var sLabel = t(p.statusLabelPt, p.statusLabelEn);
     return '<div class="proj-card" style="animation-delay:'+(i*45)+'ms">'
-      + '<div class="proj-thumb '+p.thumb+'">'+p.emoji+'</div>'
+      + '<div class="proj-thumb '+p.thumb+'">'+(p.img ? '<img src="'+p.img+'" alt="'+esc(p.name)+'">' : p.emoji)+'</div>'
       + '<div class="proj-body">'
       + '<div class="proj-tags">'+tagsHtml+'</div>'
       + '<p class="proj-name">'+esc(t(p.name,p.nameEn))+'</p>'
@@ -506,7 +520,7 @@ function renderGrid() {
       + '<div class="proj-footer">'
       + '<span class="proj-ph" style="display:inline-flex;align-items:center;gap:4px;font-size:.68rem;padding:.15rem .5rem;border-radius:20px;border:0.5px solid;'+sStyle+'">'
       + sLabel+'</span>'
-      + '<a href="'+p.href+'" target="_blank" rel="noopener" class="proj-link">'+p.linkLabel+'</a>'
+      + '<a href="'+p.href+'"'+(p.self ? '' : ' target="_blank" rel="noopener"')+' class="proj-link">'+(p.linkLabelEn ? t(p.linkLabel, p.linkLabelEn) : p.linkLabel)+'</a>'
       + '</div>'
       + '</div>';
   }).join('');
