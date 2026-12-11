@@ -196,6 +196,7 @@ nav { position:sticky; top:0; z-index:100; height:var(--nav-h); display:flex; al
 [data-theme="light"] .t-data   { background:linear-gradient(135deg,#f5e0c8,#fcebd8); }
 [data-theme="light"] .t-prog   { background:linear-gradient(135deg,#ede4f8,#f5eeff); }
 .t-harwood, [data-theme="light"] .t-harwood { background:linear-gradient(135deg,#141a21,#1b222b); --tg:rgba(79,181,155,.28); }
+.t-kaiju, [data-theme="light"] .t-kaiju { background:linear-gradient(135deg,#0f1f1d,#15302c); --tg:rgba(127,209,195,.28); }
 .proj-thumb img { height:60px; width:auto; position:relative; z-index:1; }
 
 .proj-body { padding:1rem 1.1rem; flex:1; display:flex; flex-direction:column; gap:.45rem; }
@@ -371,6 +372,18 @@ var PROJECTS = [
     status:'wip', statusLabelPt:'em desenvolvimento', statusLabelEn:'in development',
     ph:'em desenvolvimento ativo', phEn:'in active development',
     href:'../harwood/', linkLabel:'ver projeto →', linkLabelEn:'see project →', self:true
+  },
+  {
+    img:'../kaiju/simbolo.svg', thumb:'t-kaiju',
+    name:'KAIJU',
+    nameEn:'KAIJU',
+    desc:'Kit Astronômico de Intuição e Jornada Universitária: um site de estudo de Física e Matemática para a graduação em Astronomia. Cada assunto em três camadas (intuição, formal e aprofundamento), com visualizações interativas, exercícios com resposta e cada conta conferida por código. Cálculo, Física 3, métodos matemáticos e Eletromagnetismo.',
+    descEn:'Astronomical Kit of Intuition and University Journey: a Physics and Mathematics study site for an Astronomy degree. Every topic in three layers (intuition, formal and deeper), with interactive visualizations, exercises with answers and every calculation checked by code. Calculus, Physics 3, mathematical methods and Electromagnetism.',
+    cat:'astro', catLabelPt:'astronomia & ciência', catLabelEn:'astronomy & science',
+    tags:['ASTRO','PYTHON','ENSINO','QUARTO'],
+    status:'wip', statusLabelPt:'em construção', statusLabelEn:'under construction',
+    ph:'em construção', phEn:'under construction',
+    href:'../kaiju/', linkLabel:'ver projeto →', linkLabelEn:'see project →', self:true
   },
   {
     emoji:'🌠', thumb:'t-astro',

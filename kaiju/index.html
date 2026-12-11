@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KAIJU — Amanda da Costa Cabral</title>
+<meta name="description" content="KAIJU: um site de estudo de Física e Matemática para a graduação em Astronomia, em três camadas, com cada conta conferida por código.">
+<link rel="icon" href="./simbolo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600&family=Urbanist:wght@400;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS (os do site, de projects/index.html) ───────────── */
+:root {
+  --bg:#05080f; --border:rgba(100,155,220,0.15); --border2:rgba(100,155,220,0.35);
+  --text:#dce8f5; --muted:#7a9bbf; --dim:#2e4a6a; --accent:#6aabf0;
+  --orange:#e8934a; --orange2:#f0b070; --white-star:#dff0ff; --nav-h:60px;
+  --astro-1:#a78bfa; --astro-2:#c4b5fd; --code-2:#8fb6e8; --data-2:#f0b070;
+  --card:rgba(6,12,26,0.65);
+  /* as cores do próprio KAIJU (o verde dos mapas do tópico) */
+  --hw-ground:#0f1f1d; --hw-panel:#15302c; --hw-line:#24463f; --hw-ink:#d7e5e2;
+  --hw-sky:#7fd1c3; --hw-amber:#f0c36a;
+}
+[data-theme="light"] {
+  --bg:#fdf6ee; --border:rgba(180,110,40,0.15); --border2:rgba(180,110,40,0.38);
+  --text:#1e1208; --muted:#7a5230; --dim:#c49a60; --accent:#c2541a;
+  --orange:#e07020; --orange2:#d4956a; --white-star:#0f0804;
+  --astro-2:#541453; --code-2:#274c7d; --data-2:#9a3412;
+  --card:rgba(255,242,222,0.72);
+  --hw-sky:#1f6f66; --hw-amber:#9a5b00;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; background-color:#05080f; }
+body { background-color:transparent; color:var(--text); font-family:'Exo 2',sans-serif; font-weight:400; overflow-x:hidden; min-height:100vh; }
+#nebula-bg { position:fixed; inset:0; z-index:0; pointer-events:none; background-image:url('../hp tau.jpg'); background-size:cover; background-position:center 30%; background-color:#05080f; }
+#nebula-bg::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(5,8,20,0.62) 0%, rgba(5,8,20,0.84) 100%); }
+[data-theme="light"] #nebula-bg { background-image:url('../ngc 4449.jpg'); background-position:center; background-color:#fdf6ee; }
+[data-theme="light"] #nebula-bg::after { background:linear-gradient(to bottom, rgba(253,246,238,0.74) 0%, rgba(253,246,238,0.88) 100%); }
+#stars-layer { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+.star { position:absolute; border-radius:50%; background:#fff; animation:twinkle var(--dur,3s) var(--delay,0s) infinite ease-in-out; }
+@keyframes twinkle { 0%,100%{opacity:var(--min-op,.15);transform:scale(1)} 50%{opacity:var(--max-op,.9);transform:scale(1.4)} }
+[data-theme="light"] #stars-layer { opacity:.15; }
+@media (prefers-reduced-motion: reduce) { .star { animation:none; } html { scroll-behavior:auto; } }
+
+#cursor-ring { position:fixed; z-index:99999; pointer-events:none; width:22px; height:22px; border:1.5px solid var(--accent); border-radius:50%; transform:translate(-50%,-50%); transition:width .15s,height .15s,border-color .2s,opacity .2s; opacity:0; }
+#cursor-ring::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:4px; height:4px; background:var(--cursor-dot,var(--accent)); border-radius:50%; }
+#cursor-ring.visible { opacity:1; }
+#cursor-ring.clicking { width:14px; height:14px; border-color:var(--orange); }
+@media (hover:hover) and (pointer:fine) { * { cursor:none !important; } }
+@media (hover:none),(pointer:coarse),(max-width:700px) { #cursor-ring { display:none !important; } }
+
+nav { position:sticky; top:0; z-index:100; height:var(--nav-h); display:flex; align-items:center; justify-content:space-between; padding:0 2.5rem; background:rgba(5,8,15,0.6); backdrop-filter:blur(20px); border-bottom:0.5px solid rgba(106,171,240,0.18); }
+[data-theme="light"] nav { background:rgba(253,242,228,0.80); border-bottom-color:rgba(180,110,40,0.18); }
+.nav-logo { font-family:'Urbanist',sans-serif; font-weight:800; font-size:1rem; color:var(--text); text-transform:lowercase; text-decoration:none; }
+.nav-logo span { color:var(--accent); }
+.nav-right { display:flex; align-items:center; gap:.5rem; }
+.nav-back { font-size:.8rem; color:var(--muted); text-decoration:none; padding:.3rem .6rem; border:0.5px solid transparent; border-radius:6px; transition:color .2s,border-color .2s; }
+.nav-back:hover { color:var(--white-star); border-color:var(--border); }
+.nav-lang { font-size:.72rem; color:var(--muted); background:none; border:0.5px solid var(--border2); padding:.28rem .7rem; border-radius:20px; cursor:pointer; font-family:'Exo 2',sans-serif; letter-spacing:.05em; }
+.nav-theme { display:flex; align-items:center; justify-content:center; width:32px; height:32px; background:none; border:0.5px solid var(--border2); border-radius:8px; cursor:pointer; color:var(--muted); font-size:.9rem; }
+
+.wrap { position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:3rem 2.5rem 5rem; }
+.sec-tag { font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:.5rem; display:flex; align-items:center; gap:.6rem; }
+.sec-tag::before { content:'//'; opacity:.45; }
+.sec-title { font-family:'Urbanist',sans-serif; font-weight:700; font-size:clamp(1.5rem,3vw,2rem); color:var(--white-star); letter-spacing:-.02em; text-transform:lowercase; margin-bottom:1.2rem; }
+section { margin-top:4.2rem; }
+p.lead { font-size:1.02rem; line-height:1.75; color:var(--text); font-weight:300; max-width:760px; }
+p.lead strong { font-weight:600; color:var(--white-star); }
+
+/* HERO */
+.hero { display:grid; grid-template-columns:auto 1fr; gap:2.2rem; align-items:center; }
+.hero-icon { width:132px; height:132px; border-radius:28px; background:linear-gradient(135deg,var(--hw-ground),var(--hw-panel)); border:0.5px solid var(--hw-line); display:flex; align-items:center; justify-content:center; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+.hero-icon img { height:96px; }
+.hero h1 { font-family:'Urbanist',sans-serif; font-weight:800; font-size:clamp(2.4rem,6vw,3.6rem); color:var(--white-star); letter-spacing:-.03em; line-height:1; }
+.hero .tagline { font-size:1.08rem; color:var(--muted); margin-top:.7rem; line-height:1.6; max-width:640px; font-weight:300; }
+.hero .badges { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.1rem; }
+.badge { font-size:.7rem; letter-spacing:.06em; padding:.25rem .7rem; border-radius:20px; border:0.5px solid var(--border2); color:var(--muted); }
+.badge.live { color:var(--orange2); border-color:rgba(240,176,112,.45); background:rgba(240,176,112,.08); }
+[data-theme="light"] .badge.live { color:var(--accent); border-color:rgba(194,84,26,.45); background:rgba(194,84,26,.06); }
+.btns { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1.4rem; }
+.btn-p, .btn-o { font-family:'Urbanist',sans-serif; font-weight:700; font-size:.85rem; padding:.6rem 1.2rem; border-radius:8px; text-decoration:none; transition:transform .15s,border-color .2s,background .2s; }
+.btn-p { background:var(--accent); color:#05080f; }
+[data-theme="light"] .btn-p { color:#fff; }
+.btn-o { border:0.5px solid var(--border2); color:var(--text); }
+.btn-p:hover, .btn-o:hover { transform:translateY(-2px); }
+.btn-off, .btn-off:hover { color:var(--muted); border-style:dashed; transform:none; cursor:default; }
+
+/* NÚMEROS */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+.stat { background:var(--card); backdrop-filter:blur(18px); border:0.5px solid var(--border); border-radius:12px; padding:1.1rem 1.2rem; }
+.stat .n { font-family:'Urbanist',sans-serif; font-weight:800; font-size:2.1rem; color:var(--hw-amber); line-height:1; }
+.stat:nth-child(even) .n { color:var(--hw-sky); }
+.stat .l { font-size:.8rem; color:var(--muted); margin-top:.5rem; line-height:1.5; }
+
+/* CAPTURAS */
+.shots { display:grid; grid-template-columns:1.6fr 1fr; gap:1rem; align-items:start; }
+.nt { text-transform:none; }
+.shot { background:var(--card); border:0.5px solid var(--border); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.shot img { width:100%; display:block; background:#fff; }
+.shot.tall img { height:100%; object-fit:cover; object-position:top; }
+.shot figcaption { font-size:.78rem; color:var(--muted); padding:.7rem .9rem; line-height:1.55; border-top:0.5px solid var(--border); }
+.shots-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem; }
+
+/* CARTÕES */
+.cards { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
+.card { background:var(--card); backdrop-filter:blur(18px); border:0.5px solid var(--border); border-radius:12px; padding:1.2rem 1.3rem; }
+.card .k { font-family:'IBM Plex Mono',monospace; font-size:.7rem; color:var(--hw-sky); letter-spacing:.04em; margin-bottom:.45rem; }
+.card h3 { font-family:'Urbanist',sans-serif; font-weight:700; font-size:1.05rem; color:var(--white-star); margin-bottom:.45rem; }
+.card p { font-size:.86rem; color:var(--muted); line-height:1.65; }
+.card code, p.lead code, li code { font-family:'IBM Plex Mono',monospace; font-size:.85em; color:var(--hw-amber); }
+
+/* TERMINAL */
+pre.term { background:var(--hw-ground); border:0.5px solid var(--hw-line); border-radius:10px; padding:1rem 1.2rem; overflow-x:auto; font-family:'IBM Plex Mono',monospace; font-size:.8rem; line-height:1.6; color:var(--hw-ink); }
+pre.term .p { color:#e0a33e; } pre.term .c { color:#8b9aa8; } pre.term .g { color:#4fb59b; }
+
+/* LISTA DE VALIDAÇÃO */
+ul.checks { list-style:none; display:grid; grid-template-columns:repeat(2,1fr); gap:.6rem 1.6rem; }
+ul.checks li { font-size:.88rem; color:var(--text); line-height:1.6; padding-left:1.4rem; position:relative; font-weight:300; }
+ul.checks li::before { content:'✓'; position:absolute; left:0; color:var(--hw-sky); font-weight:600; }
+ul.checks li span { color:var(--muted); }
+
+/* TAGS */
+.tags { display:flex; flex-wrap:wrap; gap:.45rem; }
+.tag { font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; padding:.22rem .6rem; border-radius:3px; border:0.5px solid; }
+.tag-astro { background:rgba(167,139,250,.12); color:var(--astro-2); border-color:rgba(167,139,250,.4); }
+.tag-code  { background:rgba(106,158,214,.15); color:var(--code-2); border-color:rgba(106,158,214,.4); }
+.tag-data  { background:rgba(232,147,74,.15); color:var(--data-2); border-color:rgba(232,147,74,.45); }
+
+footer { text-align:center; padding:2.5rem 2rem; font-size:.75rem; color:var(--muted); letter-spacing:.05em; line-height:1.9; position:relative; z-index:2; }
+footer span { color:var(--orange); }
+
+.reveal { opacity:1; transform:none; transition:opacity .55s ease,transform .55s ease; }
+.js-ready .reveal { opacity:0; transform:translateY(22px); }
+.js-ready .reveal.v { opacity:1; transform:none; }
+
+@media(max-width:800px) {
+  .wrap { padding:2rem 1.1rem 4rem; }
+  nav { padding:0 1.1rem; }
+  .hero { grid-template-columns:1fr; gap:1.2rem; }
+  .hero-icon { width:96px; height:96px; border-radius:22px; }
+  .hero-icon img { height:62px; }
+  .stats { grid-template-columns:repeat(2,1fr); }
+  .shots, .shots-row, .cards, ul.checks { grid-template-columns:1fr; }
+  .shot.tall img { height:auto; max-height:520px; object-fit:contain; }
+}
+</style>
+</head>
+<body>
+
+<div id="nebula-bg"></div>
+<div id="stars-layer"></div>
+<div id="cursor-ring"></div>
+
+<nav>
+  <a href="../" class="nav-logo">amanda<span>.</span></a>
+  <div class="nav-right">
+    <a href="../projects/" class="nav-back" data-pt="← projetos" data-en="← projects">← projetos</a>
+    <button class="nav-lang" id="nav-lang-btn" onclick="toggleLang()">PT</button>
+    <button class="nav-theme" id="theme-toggle" onclick="toggleTheme()" aria-label="tema">☀</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero reveal">
+    <div class="hero-icon"><img src="./simbolo.svg" alt="símbolo do KAIJU"></div>
+    <div>
+      <p class="sec-tag" data-pt="projeto" data-en="project">projeto</p>
+      <h1>KAIJU</h1>
+      <p class="tagline" data-pt="Kit Astronômico de Intuição e Jornada Universitária: um site de estudo de Física e Matemática para a graduação em Astronomia, em que cada assunto vem em três camadas e cada conta é conferida por código." data-en="Astronomical Kit of Intuition and University Journey: a study site for Physics and Mathematics in an Astronomy degree, where every topic comes in three layers and every calculation is checked by code.">Kit Astronômico de Intuição e Jornada Universitária: um site de estudo de Física e Matemática para a graduação em Astronomia, em que cada assunto vem em três camadas e cada conta é conferida por código.</p>
+      <div class="badges">
+        <span class="badge live" data-pt="em construção" data-en="under construction">em construção</span>
+        <span class="badge">Quarto · Python</span>
+        <span class="badge" data-pt="português" data-en="Portuguese">português</span>
+      </div>
+      <div class="btns">
+        <a href="#site" class="btn-p" data-pt="ver as páginas" data-en="see the pages">ver as páginas</a>
+        <a href="#modulos" class="btn-o" data-pt="o que já tem" data-en="what is there">o que já tem</a>
+        <span class="btn-o btn-off" data-pt="link em breve" data-en="link coming soon">link em breve</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- O QUE É -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="o que é" data-en="what it is">o que é</p>
+    <h2 class="sec-title" data-pt="uma apostila que se confere sozinha" data-en="a textbook that checks itself">uma apostila que se confere sozinha</h2>
+    <p class="lead" data-pt="O <strong>KAIJU</strong> nasceu para revisar a base de Física e Matemática da graduação em Astronomia e preparar o caminho até o EUF, o exame de acesso ao mestrado. Cada página segue o mesmo roteiro: onde ler nos livros da bibliografia, com edição, seção e página; a ideia sem conta; a dedução; o aprofundamento, com exemplos astronômicos sempre que dá; exercícios com resposta; um mapa do tópico; e as equações principais, com a legenda de cada símbolo. A ideia é que ele sirva, depois, como material de referência para outros alunos." data-en="<strong>KAIJU</strong> was born to review the Physics and Mathematics foundations of an Astronomy degree and to pave the way to the EUF, the entrance exam for the master's. Every page follows the same path: where to read in the course books, with edition, section and page; the idea without calculation; the derivation; the deeper layer, with astronomical examples whenever possible; exercises with answers; a topic map; and the main equations, with a legend for every symbol. The plan is for it to serve, later on, as reference material for other students.">O <strong>KAIJU</strong> nasceu para revisar a base de Física e Matemática da graduação em Astronomia e preparar o caminho até o EUF, o exame de acesso ao mestrado. Cada página segue o mesmo roteiro: onde ler nos livros da bibliografia, com edição, seção e página; a ideia sem conta; a dedução; o aprofundamento, com exemplos astronômicos sempre que dá; exercícios com resposta; um mapa do tópico; e as equações principais, com a legenda de cada símbolo. A ideia é que ele sirva, depois, como material de referência para outros alunos.</p>
+  </section>
+
+  <!-- NÚMEROS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="hoje" data-en="today">hoje</p>
+    <h2 class="sec-title" data-pt="onde o projeto está" data-en="where the project stands">onde o projeto está</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">69</div><div class="l" data-pt="páginas de conteúdo, em 6 módulos" data-en="content pages, in 6 modules">páginas de conteúdo, em 6 módulos</div></div>
+      <div class="stat"><div class="n">2 193</div><div class="l" data-pt="verificações em Python que rodam a cada vez que o site é gerado" data-en="Python checks that run every time the site is built">verificações em Python que rodam a cada vez que o site é gerado</div></div>
+      <div class="stat"><div class="n">483</div><div class="l" data-pt="exercícios com resposta" data-en="exercises with answers">exercícios com resposta</div></div>
+      <div class="stat"><div class="n">3</div><div class="l" data-pt="camadas em cada assunto: intuição, formal e aprofundamento" data-en="layers in every topic: intuition, formal and deeper">camadas em cada assunto: intuição, formal e aprofundamento</div></div>
+    </div>
+  </section>
+
+  <!-- O SITE -->
+  <section id="site" class="reveal">
+    <p class="sec-tag" data-pt="o site" data-en="the site">o site</p>
+    <h2 class="sec-title" data-pt="uma página por assunto" data-en="one page per topic">uma página por assunto</h2>
+    <div class="shots">
+      <figure class="shot">
+        <img src="./widget.webp" alt="Visualização interativa das linhas de campo numa interface entre dielétricos" loading="lazy">
+        <figcaption data-pt="Uma visualização interativa do Eletromagnetismo 1: as linhas de campo atravessando a interface entre dois isolantes. Os números que ela mostra são conferidos contra a conta feita à mão." data-en="An interactive visualization from Electromagnetism 1: field lines crossing the interface between two insulators. The numbers it shows are checked against the calculation done by hand.">Uma visualização interativa do Eletromagnetismo 1: as linhas de campo atravessando a interface entre dois isolantes. Os números que ela mostra são conferidos contra a conta feita à mão.</figcaption>
+      </figure>
+      <figure class="shot tall">
+        <img src="./mapa.webp" alt="O mapa do tópico da página de polarização" loading="lazy">
+        <figcaption data-pt="O mapa do tópico, que fecha cada página: a ideia, as fórmulas, a física, os cuidados e o que vem depois." data-en="The topic map that closes every page: the idea, the formulas, the physics, the pitfalls and what comes next.">O mapa do tópico, que fecha cada página: a ideia, as fórmulas, a física, os cuidados e o que vem depois.</figcaption>
+      </figure>
+    </div>
+    <div class="shots-row">
+      <figure class="shot">
+        <img src="./tres-d.webp" alt="Gráfico 3D das linhas do deslocamento elétrico num bastão polarizado" loading="lazy">
+        <figcaption data-pt="Um gráfico 3D: as linhas do deslocamento elétrico num bastão polarizado fecham laços, como as do campo de um ímã." data-en="A 3D plot: the lines of the electric displacement in a polarized rod close into loops, like those of a magnet's field.">Um gráfico 3D: as linhas do deslocamento elétrico num bastão polarizado fecham laços, como as do campo de um ímã.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="./pagina.webp" alt="O começo de uma página, com o onde ler" loading="lazy">
+        <figcaption data-pt="O começo de cada página: onde ler, com edição, seção e página, e o que muda entre as edições do livro." data-en="The start of every page: where to read, with edition, section and page, and what changes between the book's editions.">O começo de cada página: onde ler, com edição, seção e página, e o que muda entre as edições do livro.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- DIFERENCIAIS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="o que o torna diferente" data-en="what sets it apart">o que o torna diferente</p>
+    <h2 class="sec-title" data-pt="mais que um resumo" data-en="more than a summary">mais que um resumo</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="k" data-pt="três camadas" data-en="three layers">três camadas</div>
+        <h3 data-pt="Intuição, formal, aprofundamento" data-en="Intuition, formal, deeper">Intuição, formal, aprofundamento</h3>
+        <p data-pt="Cada assunto começa sem conta, com uma figura ou uma visualização. Depois vem a dedução, com exemplo resolvido. Por último, as sutilezas e as conexões com o que vem adiante, sempre que possível com astronomia: estrelas, plasmas, poeira interestelar." data-en="Every topic starts without calculation, with a figure or a visualization. Then comes the derivation, with a worked example. Last, the subtleties and the links to what comes next, with astronomy whenever possible: stars, plasmas, interstellar dust.">Cada assunto começa sem conta, com uma figura ou uma visualização. Depois vem a dedução, com exemplo resolvido. Por último, as sutilezas e as conexões com o que vem adiante, sempre que possível com astronomia: estrelas, plasmas, poeira interestelar.</p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="nada sem gabarito" data-en="nothing without an answer key">nada sem gabarito</div>
+        <h3 data-pt="Toda conta é conferida" data-en="Every calculation is checked">Toda conta é conferida</h3>
+        <p data-pt="Cada resultado afirmado numa página tem uma verificação em Python (SymPy, NumPy, SciPy). Se uma conta estiver errada, o site não é gerado. As constantes físicas vêm do SciPy e do Astropy, nunca digitadas à mão." data-en="Every result stated on a page has a Python check (SymPy, NumPy, SciPy). If a calculation is wrong, the site is not built. Physical constants come from SciPy and Astropy, never typed by hand.">Cada resultado afirmado numa página tem uma verificação em Python (SymPy, NumPy, SciPy). Se uma conta estiver errada, o site não é gerado. As constantes físicas vêm do SciPy e do Astropy, nunca digitadas à mão.</p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="fontes" data-en="sources">fontes</div>
+        <h3 data-pt="Citação que se pode abrir" data-en="Citations you can open">Citação que se pode abrir</h3>
+        <p data-pt="Livro, edição, seção e página em cada assunto, conferidos no próprio livro. O que vem de fora dos livros é sinalizado. Problemas dos livros são só referenciados, e todo texto e toda figura são próprios." data-en="Book, edition, section and page for every topic, checked in the book itself. Anything from outside the books is flagged. Book problems are only referenced, and all text and figures are original.">Livro, edição, seção e página em cada assunto, conferidos no próprio livro. O que vem de fora dos livros é sinalizado. Problemas dos livros são só referenciados, e todo texto e toda figura são próprios.</p>
+      </div>
+      <div class="card">
+        <div class="k" data-pt="visualizações" data-en="visualizations">visualizações</div>
+        <h3 data-pt="Mexer para entender" data-en="Play to understand">Mexer para entender</h3>
+        <p data-pt="Controles deslizantes no navegador, gráficos 3D que giram e animações para quando o movimento conta a história. Cada visualização mostra números que batem com o caso calculado à mão." data-en="Sliders in the browser, 3D plots you can rotate and animations for when the motion tells the story. Every visualization shows numbers that match the case calculated by hand.">Controles deslizantes no navegador, gráficos 3D que giram e animações para quando o movimento conta a história. Cada visualização mostra números que batem com o caso calculado à mão.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section id="modulos" class="reveal">
+    <p class="sec-tag" data-pt="conteúdo" data-en="contents">conteúdo</p>
+    <h2 class="sec-title" data-pt="os módulos" data-en="the modules">os módulos</h2>
+    <ul class="checks">
+      <li data-pt="Cálculo 1 <span>derivada e integral, do zero</span>" data-en="Calculus 1 <span>derivative and integral, from scratch</span>">Cálculo 1 <span>derivada e integral, do zero</span></li>
+      <li data-pt="Cálculo 3 <span>várias variáveis: derivadas parciais, integrais múltiplas e de linha</span>" data-en="Calculus 3 <span>several variables: partial derivatives, multiple and line integrals</span>">Cálculo 3 <span>várias variáveis: derivadas parciais, integrais múltiplas e de linha</span></li>
+      <li data-pt="Cálculo vetorial <span>a base do Eletromagnetismo</span>" data-en="Vector calculus <span>the foundation of Electromagnetism</span>">Cálculo vetorial <span>a base do Eletromagnetismo</span></li>
+      <li data-pt="Física 3 <span>eletrostática, magnetostática e indução</span>" data-en="Physics 3 <span>electrostatics, magnetostatics and induction</span>">Física 3 <span>eletrostática, magnetostática e indução</span></li>
+      <li data-pt="Métodos matemáticos <span>complexos, Fourier, EDOs, EDPs, funções especiais e Green</span>" data-en="Mathematical methods <span>complex analysis, Fourier, ODEs, PDEs, special functions and Green</span>">Métodos matemáticos <span>complexos, Fourier, EDOs, EDPs, funções especiais e Green</span></li>
+      <li data-pt="Eletromagnetismo 1 <span>em andamento: o Griffiths, aprofundando a Física 3</span>" data-en="Electromagnetism 1 <span>in progress: Griffiths, going deeper than Physics 3</span>">Eletromagnetismo 1 <span>em andamento: o Griffiths, aprofundando a Física 3</span></li>
+    </ul>
+    <p class="lead" style="margin-top:1.2rem;font-size:.92rem" data-pt="Depois vêm o Eletromagnetismo 2, a Mecânica Clássica e a preparação para o EUF, com as questões das provas antigas ligadas a cada assunto." data-en="Next come Electromagnetism 2, Classical Mechanics and the EUF preparation, with past exam questions linked to each topic.">Depois vêm o Eletromagnetismo 2, a Mecânica Clássica e a preparação para o EUF, com as questões das provas antigas ligadas a cada assunto.</p>
+  </section>
+
+  <!-- TECNOLOGIAS -->
+  <section class="reveal">
+    <p class="sec-tag" data-pt="tecnologias" data-en="technologies">tecnologias</p>
+    <h2 class="sec-title" data-pt="por baixo" data-en="under the hood">por baixo</h2>
+    <div class="tags">
+      <span class="tag tag-code">Quarto</span>
+      <span class="tag tag-code">Python</span>
+      <span class="tag tag-data">SymPy</span>
+      <span class="tag tag-data">NumPy</span>
+      <span class="tag tag-data">SciPy</span>
+      <span class="tag tag-astro">Astropy</span>
+      <span class="tag tag-code">Observable Plot</span>
+      <span class="tag tag-code">Plotly</span>
+      <span class="tag tag-code">Manim</span>
+      <span class="tag tag-code">Graphviz</span>
+      <span class="tag tag-astro">MathJax</span>
+    </div>
+  </section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <p data-pt="⭐ feito por <span>Amanda da Costa Cabral</span> ⭐" data-en="⭐ made by <span>Amanda da Costa Cabral</span> ⭐">⭐ feito por <span>Amanda da Costa Cabral</span> ⭐</p>
+</footer>
+
+<script>
+document.documentElement.classList.add('js-ready');
+var currentLang = 'pt';
+
+/* TEMA, como no resto do site */
+var _cursor = document.getElementById('cursor-ring');
+function _setCursorColor(c){ _cursor.style.borderColor=c; _cursor.style.setProperty('--cursor-dot',c); }
+function _resetCursorColor(){ _cursor.style.borderColor=''; _cursor.style.removeProperty('--cursor-dot'); }
+function _setThemeIcon(th){ var el=document.getElementById('theme-toggle'); if(el) el.textContent = th==='light'?'☾':'☀'; }
+function toggleTheme(){
+  var isLight=document.documentElement.getAttribute('data-theme')==='light';
+  try {
+    if(isLight){ document.documentElement.removeAttribute('data-theme'); localStorage.setItem('theme','dark'); _setThemeIcon('dark'); _resetCursorColor(); }
+    else{ document.documentElement.setAttribute('data-theme','light'); localStorage.setItem('theme','light'); _setThemeIcon('light'); _setCursorColor('#7a5230'); }
+  } catch(e) {}
+}
+(function(){
+  try {
+    if(localStorage.getItem('theme')==='light'){
+      document.documentElement.setAttribute('data-theme','light'); _setThemeIcon('light'); _setCursorColor('#7a5230');
+    }
+  } catch(e) {}
+})();
+
+/* IDIOMA */
+function toggleLang(){
+  currentLang = currentLang==='pt'?'en':'pt';
+  document.getElementById('nav-lang-btn').textContent = currentLang==='pt'?'PT':'EN';
+  document.documentElement.lang = currentLang==='pt'?'pt-BR':'en';
+  document.querySelectorAll('[data-pt]').forEach(function(el){
+    var v=el.getAttribute('data-'+currentLang); if(v!==null) el.innerHTML=v;
+  });
+}
+
+/* CURSOR */
+var _cursorVisible=false;
+document.addEventListener('mousemove',function(e){
+  _cursor.style.left=e.clientX+'px'; _cursor.style.top=e.clientY+'px';
+  if(!_cursorVisible){_cursor.classList.add('visible');_cursorVisible=true;}
+},{passive:true});
+document.addEventListener('mouseleave',function(){_cursor.classList.remove('visible');_cursorVisible=false;});
+document.addEventListener('mousedown',function(){_cursor.classList.add('clicking');});
+document.addEventListener('mouseup',function(){_cursor.classList.remove('clicking');});
+
+/* ESTRELAS */
+(function(){
+  var layer=document.getElementById('stars-layer');
+  for(var i=0;i<90;i++){
+    var s=document.createElement('div'); s.className='star';
+    var size=Math.random()*2+0.5;
+    s.style.cssText='left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;width:'+size+'px;height:'+size+'px;--dur:'+(2+Math.random()*4)+'s;--delay:'+(Math.random()*6)+'s;--min-op:'+(0.1+Math.random()*0.2).toFixed(2)+';--max-op:'+(0.5+Math.random()*0.5).toFixed(2)+';';
+    layer.appendChild(s);
+  }
+})();
+
+/* REVEAL */
+var revObs=new IntersectionObserver(function(es){
+  for(var i=0;i<es.length;i++){ if(es[i].isIntersecting) es[i].target.classList.add('v'); }
+},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(function(el){ revObs.observe(el); });
+</script>
+</body>
+</html>
